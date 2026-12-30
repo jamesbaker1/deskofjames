@@ -3,7 +3,7 @@
 	<head>
 		<title>James Baker</title>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 		<style>
 			body {
 				background-color: #000000;
@@ -59,7 +59,9 @@
 				color: #fff;
 				text-shadow: 0 2px 20px rgba(0,0,0,0.5), 0 0 40px rgba(0,0,0,0.3);
 				letter-spacing: 0.5px;
+				transition: top 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
 			}
+			body.sheet-open #info.squeezed { opacity: 0; pointer-events: none; }
 			#info .links {
 				display: flex;
 				justify-content: center;
@@ -107,9 +109,9 @@
 			/* Returning visitor toast styles */
 			#visitor-toast {
 				position: fixed;
-				bottom: 24px;
+				top: calc(16px + env(safe-area-inset-top));
 				left: 50%;
-				transform: translateX(-50%) translateY(100px);
+				transform: translateX(-50%) translateY(-160px);
 				background: rgba(10, 10, 15, 0.9);
 				backdrop-filter: blur(12px);
 				-webkit-backdrop-filter: blur(12px);
@@ -141,7 +143,6 @@
 			@media (max-width: 600px) {
 				#visitor-toast {
 					width: calc(100% - 32px);
-					bottom: 20px;
 					justify-content: space-between;
 					padding: 16px 20px;
 					max-width: none;
@@ -681,6 +682,218 @@
 				100% { transform: translateX(100%); }
 			}
 
+
+			/* ---------- tap / hold feedback ---------- */
+			#three-container canvas { touch-action: none; }
+			.ripple, .gather {
+				position: fixed;
+				z-index: 50;
+				pointer-events: none;
+				border-radius: 50%;
+				transform: translate(-50%, -50%);
+			}
+			.ripple {
+				width: 24px; height: 24px;
+				border: 2px solid rgba(255,255,255,0.85);
+				animation: ripple 0.8s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+			}
+			@keyframes ripple {
+				to { width: 260px; height: 260px; opacity: 0; border-width: 1px; }
+			}
+			.gather {
+				width: 90px; height: 90px;
+				background: radial-gradient(circle, rgba(255,255,255,0.35), rgba(255,255,255,0) 70%);
+				animation: gather 1.4s ease-in-out infinite;
+				transition: opacity 0.35s;
+			}
+			.gather.out { opacity: 0; }
+			@keyframes gather {
+				0%, 100% { width: 70px; height: 70px; }
+				50% { width: 110px; height: 110px; }
+			}
+
+			#play-hint {
+				position: fixed;
+				left: 50%;
+				bottom: calc(100px + env(safe-area-inset-bottom));
+				transform: translateX(-50%);
+				z-index: 150;
+				padding: 9px 16px;
+				border-radius: 999px;
+				background: rgba(0,0,0,0.55);
+				-webkit-backdrop-filter: blur(10px);
+				backdrop-filter: blur(10px);
+				color: #fff;
+				font: 13px/1.2 system-ui, -apple-system, sans-serif;
+				white-space: nowrap;
+				pointer-events: none;
+				opacity: 0;
+				animation: hintIn 0.6s 1.2s ease forwards;
+				transition: opacity 0.4s;
+			}
+			#play-hint.gone { opacity: 0 !important; animation: none; }
+			@keyframes hintIn { to { opacity: 1; } }
+
+			/* ---------- bottom sheet: latest writing + experiments ---------- */
+			#sheet {
+				--peek: calc(72px + env(safe-area-inset-bottom));
+				position: fixed;
+				left: 0; right: 0; bottom: 0;
+				max-width: 640px;
+				margin: 0 auto;
+				z-index: 200;
+				color: #fff;
+				font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+				text-align: left;
+				background: rgba(14, 14, 18, 0.72);
+				-webkit-backdrop-filter: blur(18px) saturate(1.3);
+				backdrop-filter: blur(18px) saturate(1.3);
+				border: 1px solid rgba(255,255,255,0.1);
+				border-bottom: 0;
+				border-radius: 22px 22px 0 0;
+				box-shadow: 0 -10px 40px rgba(0,0,0,0.35);
+				padding-bottom: env(safe-area-inset-bottom);
+				transform: translateY(calc(100% - var(--peek)));
+				transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+				touch-action: pan-x;
+				letter-spacing: 0;
+			}
+			#sheet.open { transform: translateY(0); }
+			#sheet.dragging { transition: none; }
+
+			#sheet .handle {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				width: 100%;
+				height: 72px;
+				padding: 14px 20px 10px;
+				border: 0;
+				background: none;
+				color: inherit;
+				font: inherit;
+				text-align: left;
+				cursor: pointer;
+				position: relative;
+				touch-action: none;
+				-webkit-tap-highlight-color: transparent;
+			}
+			#sheet .handle::before {
+				content: "";
+				position: absolute;
+				top: 7px; left: 50%;
+				width: 38px; height: 5px;
+				margin-left: -19px;
+				border-radius: 3px;
+				background: rgba(255,255,255,0.3);
+			}
+			#sheet .handle .label { flex: 1; min-width: 0; }
+			#sheet .handle small {
+				display: block;
+				font-size: 11px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				opacity: 0.6;
+			}
+			#sheet .handle strong {
+				display: block;
+				margin-top: 2px;
+				font-size: 15px;
+				font-weight: 500;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			#sheet .chev {
+				flex: none;
+				width: 32px; height: 32px;
+				display: grid; place-items: center;
+				border-radius: 50%;
+				background: rgba(255,255,255,0.1);
+				transition: transform 0.35s;
+			}
+			#sheet.open .chev { transform: rotate(180deg); }
+
+			#sheet .body { padding: 0 0 18px; }
+			#sheet h4 {
+				margin: 6px 20px 10px;
+				font-size: 11px;
+				font-weight: 500;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				opacity: 0.55;
+			}
+			#sheet .track {
+				display: flex;
+				gap: 12px;
+				padding: 2px 20px 6px;
+				overflow-x: auto;
+				scroll-snap-type: x mandatory;
+				scroll-padding: 0 20px;
+				scrollbar-width: none;
+				-webkit-overflow-scrolling: touch;
+				overscroll-behavior-x: contain;
+			}
+			#sheet .track::-webkit-scrollbar { display: none; }
+			#sheet .card {
+				flex: 0 0 76%;
+				max-width: 280px;
+				min-height: 128px;
+				scroll-snap-align: start;
+				display: flex;
+				flex-direction: column;
+				padding: 16px;
+				border-radius: 16px;
+				background: rgba(255,255,255,0.07);
+				border: 1px solid rgba(255,255,255,0.1);
+				color: #fff;
+				text-decoration: none;
+				opacity: 1;
+				transition: background 0.15s, transform 0.15s;
+				-webkit-tap-highlight-color: transparent;
+			}
+			#sheet .card:hover { background: rgba(255,255,255,0.12); }
+			#sheet .card:active { transform: scale(0.97); }
+			#sheet .card time, #sheet .card .kicker {
+				font: 11px ui-monospace, "SF Mono", Menlo, monospace;
+				opacity: 0.55;
+			}
+			#sheet .card b {
+				margin-top: 8px;
+				font-size: 17px;
+				font-weight: 500;
+				line-height: 1.3;
+			}
+			#sheet .card span.sub {
+				margin-top: 6px;
+				font-size: 13px;
+				line-height: 1.4;
+				opacity: 0.65;
+				display: -webkit-box;
+				-webkit-box-orient: vertical;
+				-webkit-line-clamp: 2;
+				overflow: hidden;
+			}
+			#sheet .card .go { margin-top: auto; padding-top: 10px; font-size: 13px; opacity: 0.75; }
+			#sheet .card.more { justify-content: center; align-items: center; text-align: center; flex-basis: 44%; background: rgba(255,255,255,0.03); border-style: dashed; }
+			#sheet .card.more b { margin: 0; font-size: 15px; }
+			#sheet .card.play { background: linear-gradient(135deg, rgba(255,120,60,0.25), rgba(255,255,255,0.05)); }
+			#sheet .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 4px; }
+			#sheet .dots i {
+				width: 6px; height: 6px;
+				border-radius: 3px;
+				background: rgba(255,255,255,0.25);
+				transition: width 0.25s, background 0.25s;
+			}
+			#sheet .dots i.on { width: 18px; background: rgba(255,255,255,0.85); }
+
+			@media (min-width: 700px) {
+				#sheet { bottom: 16px; border-radius: 22px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+				#sheet .card { flex-basis: 42%; }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#sheet, #info, .ripple, .gather { transition: none; animation: none; }
+			}
 		</style>
 
 		<!-- Global site tag (gtag.js) - Google Analytics -->
@@ -788,6 +1001,40 @@
 			</div>
 		</div>
 
+
+		<p id="play-hint" aria-hidden="true">Tap the sky to scatter · hold to gather</p>
+
+		<!-- Swipe-up sheet: latest writing and experiments -->
+		<section id="sheet" aria-label="Latest writing">
+			<button class="handle" id="sheet-handle" type="button" aria-expanded="false" aria-controls="sheet-body">
+				<span class="label">
+					<small>Latest writing</small>
+					<strong id="sheet-latest">Essays on legal tech and AI</strong>
+				</span>
+				<span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span>
+			</button>
+			<div class="body" id="sheet-body">
+				<h4>Writing</h4>
+				<div class="track" id="sheet-posts"></div>
+				<div class="dots" id="sheet-dots" aria-hidden="true"></div>
+				<h4>Play</h4>
+				<div class="track">
+					<a class="card play" href="/puzzle/">
+						<span class="kicker">puzzle</span>
+						<b>Nine dots, four lines</b>
+						<span class="sub">Connect all nine without lifting your finger.</span>
+						<span class="go">Try it →</span>
+					</a>
+					<a class="card play" href="#" id="sheet-birds">
+						<span class="kicker">this page</span>
+						<b>Herd the flock</b>
+						<span class="sub">Tap the sky to scatter the birds. Press and hold to pull them in.</span>
+						<span class="go">Close and play ↓</span>
+					</a>
+				</div>
+			</div>
+		</section>
+
 		<script src="js/three.js"></script>
 		<script src="js/WebGL.js"></script>
 		<script src="js/libs/stats.min.js"></script>
@@ -858,6 +1105,8 @@
 			uniform float cohesionDistance; //
 			uniform float freedomFactor;
 			uniform vec3 predator;
+			uniform float predatorRadius; // 150 normally; bigger for a tap burst
+			uniform float predatorSign;   // 1 scatters, -1 attracts (press and hold)
 
 			const float width = resolution.x;
 			const float height = resolution.y;
@@ -915,14 +1164,14 @@
 				dist = length( dir );
 				distSquared = dist * dist;
 
-				float preyRadius = 150.0;
+				float preyRadius = predatorRadius;
 				float preyRadiusSq = preyRadius * preyRadius;
 
 
-				// move birds away from predator
-				if (dist < preyRadius) {
+				// move birds away from the predator (or toward it, when predatorSign < 0)
+				if (dist < preyRadius && dist > 0.001) {
 
-					f = ( distSquared / preyRadiusSq - 1.0 ) * delta * 100.;
+					f = ( distSquared / preyRadiusSq - 1.0 ) * delta * 100. * predatorSign;
 					velocity += normalize( dir ) * f;
 					limit += 5.0;
 				}
@@ -1269,9 +1518,11 @@
 				// container.appendChildf( stats.dom );
 
 				document.addEventListener( 'mousemove', onDocumentMouseMove, false );
-				document.addEventListener( 'touchstart', onDocumentTouchStart, false );
-				document.addEventListener( 'touchmove', onDocumentTouchMove, false );
-				document.addEventListener( 'touchend', onDocumentTouchEnd, false );
+				// tap = scatter burst, press and hold = birds gather to your finger
+				document.addEventListener( 'pointerdown', onPointerDown, false );
+				document.addEventListener( 'pointermove', onPointerMove, false );
+				document.addEventListener( 'pointerup', onPointerUp, false );
+				document.addEventListener( 'pointercancel', onPointerUp, false );
 
 				// Initialize gyroscope for mobile
 				if (isMobile) {
@@ -1343,6 +1594,8 @@
 				velocityUniforms.cohesionDistance = { value: 1.0 };
 				velocityUniforms.freedomFactor = { value: 1.0 };
 				velocityUniforms.predator = { value: new THREE.Vector3() };
+				velocityUniforms.predatorRadius = { value: 150.0 };
+				velocityUniforms.predatorSign = { value: 1.0 };
 				velocityVariable.material.defines.BOUNDS = BOUNDS.toFixed( 2 );
 
 				velocityVariable.wrapS = THREE.RepeatWrapping;
@@ -1452,45 +1705,79 @@
 			var touchOverride = false;
 			var touchOverrideTimeout;
 
-			function onDocumentTouchStart( event ) {
+			// --- tap / hold interaction ---
+			// A press that starts on the sky (not on a link, the sheet or a toast)
+			// steers the flock. Short press: a shockwave that scatters the birds.
+			// Hold past HOLD_MS: the birds swirl in toward your finger until you let go.
+			var HOLD_MS = 320;
+			var press = null;       // { id, x, y, t, holding, timer }
+			var burst = null;       // { x, y, t }
+			var BURST_MS = 700;
+			var gatherEl = null;
 
-				if ( event.touches.length === 1 ) {
-
-					event.preventDefault();
-
-					mouseX = event.touches[ 0 ].pageX - windowHalfX;
-					mouseY = event.touches[ 0 ].pageY - windowHalfY;
-
-					// Temporarily override gyroscope with touch
-					if (gyroscopeAvailable) {
-						touchOverride = true;
-						clearTimeout(touchOverrideTimeout);
-					}
-
-				}
-
+			function isUI( el ) {
+				return !!( el && el.closest && el.closest( '#info, #sheet, #visitor-toast, #data-overlay, a, button' ) );
 			}
 
-			function onDocumentTouchMove( event ) {
-
-				if ( event.touches.length === 1 ) {
-
-					event.preventDefault();
-
-					mouseX = event.touches[ 0 ].pageX - windowHalfX;
-					mouseY = event.touches[ 0 ].pageY - windowHalfY;
-
-				}
-
+			function ripple( x, y, cls ) {
+				var r = document.createElement( 'div' );
+				r.className = 'ripple ' + ( cls || '' );
+				r.style.left = x + 'px';
+				r.style.top = y + 'px';
+				document.body.appendChild( r );
+				setTimeout( function () { r.remove(); }, 900 );
 			}
 
-			function onDocumentTouchEnd( event ) {
-				// Return to gyroscope control after touch ends (with small delay)
-				if (gyroscopeAvailable && touchOverride) {
-					touchOverrideTimeout = setTimeout(function() {
-						touchOverride = false;
-					}, 500);
+			function onPointerDown( event ) {
+				if ( !event.isPrimary || isUI( event.target ) ) return;
+				if ( event.pointerType === 'mouse' && event.button !== 0 ) return;
+				if ( gyroscopeAvailable ) { touchOverride = true; clearTimeout( touchOverrideTimeout ); }
+				mouseX = event.clientX - windowHalfX;
+				mouseY = event.clientY - windowHalfY;
+				press = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now(), holding: false };
+				press.timer = setTimeout( function () {
+					if ( !press ) return;
+					press.holding = true;
+					if ( navigator.vibrate ) navigator.vibrate( 8 );
+					gatherEl = document.createElement( 'div' );
+					gatherEl.className = 'gather';
+					gatherEl.style.left = press.x + 'px';
+					gatherEl.style.top = press.y + 'px';
+					document.body.appendChild( gatherEl );
+					hideHint();
+				}, HOLD_MS );
+			}
+
+			function onPointerMove( event ) {
+				if ( press && event.pointerId === press.id ) {
+					press.x = event.clientX;
+					press.y = event.clientY;
+					if ( gatherEl ) { gatherEl.style.left = press.x + 'px'; gatherEl.style.top = press.y + 'px'; }
 				}
+				if ( event.pointerType === 'mouse' || press ) {
+					mouseX = event.clientX - windowHalfX;
+					mouseY = event.clientY - windowHalfY;
+				}
+			}
+
+			function onPointerUp( event ) {
+				if ( !press || event.pointerId !== press.id ) return;
+				clearTimeout( press.timer );
+				if ( !press.holding && event.type === 'pointerup' ) {
+					burst = { x: press.x, y: press.y, t: performance.now() };
+					ripple( press.x, press.y );
+					hideHint();
+				}
+				if ( gatherEl ) { gatherEl.classList.add( 'out' ); var g = gatherEl; setTimeout( function () { g.remove(); }, 400 ); gatherEl = null; }
+				press = null;
+				if ( gyroscopeAvailable && touchOverride ) {
+					touchOverrideTimeout = setTimeout( function () { touchOverride = false; }, 900 );
+				}
+			}
+
+			function hideHint() {
+				var h = document.getElementById( 'play-hint' );
+				if ( h ) { h.classList.add( 'gone' ); localStorage.setItem( 'jb_played', '1' ); }
 			}
 
 			// Gyroscope functions for mobile
@@ -1537,7 +1824,7 @@
 			function showGyroHint() {
 				var hint = document.createElement('div');
 				hint.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 6px;"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>Tilt to move birds';
-				hint.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 20px;background:rgba(0,0,0,0.7);color:#fff;border-radius:20px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;z-index:1000;opacity:0;transition:opacity 0.5s ease;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);';
+				hint.style.cssText = 'position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 20px;background:rgba(0,0,0,0.7);color:#fff;border-radius:20px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;z-index:1000;opacity:0;transition:opacity 0.5s ease;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);';
 				document.body.appendChild(hint);
 				
 				// Fade in
@@ -1599,8 +1886,22 @@
 				birdUniforms.time.value = now;
 				birdUniforms.delta.value = delta;
 
-				// Use gyroscope on mobile if available (unless touch is overriding)
-				if (useGyroscope && gyroscopeAvailable && !touchOverride) {
+				var P = velocityUniforms.predator.value;
+				velocityUniforms.predatorRadius.value = 150.0;
+				velocityUniforms.predatorSign.value = 1.0;
+
+				if ( press && press.holding ) {
+					// gather: a wide, gentle pull toward the finger
+					P.set( 0.5 * ( press.x - windowHalfX ) / windowHalfX, - 0.5 * ( press.y - windowHalfY ) / windowHalfY, 0 );
+					velocityUniforms.predatorRadius.value = 520.0;
+					velocityUniforms.predatorSign.value = - 0.35;
+				} else if ( burst && now - burst.t < BURST_MS ) {
+					// shockwave: starts wide and strong, eases back to normal
+					var k = 1 - ( now - burst.t ) / BURST_MS;
+					P.set( 0.5 * ( burst.x - windowHalfX ) / windowHalfX, - 0.5 * ( burst.y - windowHalfY ) / windowHalfY, 0 );
+					velocityUniforms.predatorRadius.value = 150.0 + 330.0 * k;
+					velocityUniforms.predatorSign.value = 1.0 + 1.5 * k;
+				} else if (useGyroscope && gyroscopeAvailable && !touchOverride) {
 					// Gyroscope provides continuous values, use them directly
 					velocityUniforms.predator.value.set( 0.5 * tiltX / windowHalfX, - 0.5 * tiltY / windowHalfY, 0 );
 				} else {
@@ -2092,6 +2393,170 @@
 		})();
 		</script>
 	
+
+		<script>
+		(function () {
+			var sheet = document.getElementById('sheet');
+			var handle = document.getElementById('sheet-handle');
+			var track = document.getElementById('sheet-posts');
+			var dots = document.getElementById('sheet-dots');
+			var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+			if (localStorage.getItem('jb_played')) {
+				var h = document.getElementById('play-hint');
+				if (h) h.remove();
+			} else {
+				setTimeout(function () {
+					var h = document.getElementById('play-hint');
+					if (h) h.classList.add('gone');
+				}, 7000);
+			}
+
+			function setOpen(open) {
+				sheet.classList.toggle('open', open);
+				document.body.classList.toggle('sheet-open', open);
+				handle.setAttribute('aria-expanded', open ? 'true' : 'false');
+				sheet.style.transform = '';
+				document.getElementById('sheet-body').inert = !open;
+				// keep the name and links centred in whatever sky is left above the sheet
+				var info = document.getElementById('info');
+				if (open) {
+					var free = window.innerHeight - sheet.offsetHeight;
+					info.style.top = Math.max(free / 2, 0) + 'px';
+					info.classList.toggle('squeezed', free < info.offsetHeight + 24);
+				} else {
+					info.style.top = '';
+					info.classList.remove('squeezed');
+				}
+				if (open) {
+					var h = document.getElementById('play-hint');
+					if (h) h.classList.add('gone');
+					if (window.posthog) posthog.capture('sheet_opened');
+				}
+			}
+
+			// drag the handle up/down; a plain tap toggles
+			var drag = null;
+			handle.addEventListener('pointerdown', function (e) {
+				drag = { y: e.clientY, t: performance.now(), dy: 0, h: sheet.offsetHeight, open: sheet.classList.contains('open') };
+				handle.setPointerCapture(e.pointerId);
+			});
+			handle.addEventListener('pointermove', function (e) {
+				if (!drag) return;
+				drag.dy = e.clientY - drag.y;
+				if (Math.abs(drag.dy) < 4) return;
+				sheet.classList.add('dragging');
+				var peek = 72 + (parseFloat(getComputedStyle(sheet).paddingBottom) || 0);
+				var closedY = drag.h - peek;
+				var base = drag.open ? 0 : closedY;
+				var y = Math.max(0, Math.min(closedY, base + drag.dy));
+				sheet.style.transform = 'translateY(' + y + 'px)';
+			});
+			function endDrag() {
+				if (!drag) return;
+				sheet.classList.remove('dragging');
+				var dt = performance.now() - drag.t;
+				var v = drag.dy / Math.max(dt, 1); // px per ms
+				var open = drag.open;
+				if (Math.abs(drag.dy) < 6) open = !open;              // tap
+				else if (v < -0.3 || drag.dy < -60) open = true;      // flick or drag up
+				else if (v > 0.3 || drag.dy > 60) open = false;       // flick or drag down
+				drag = null;
+				setOpen(open);
+			}
+			handle.addEventListener('pointerup', endDrag);
+			handle.addEventListener('pointercancel', endDrag);
+			// keyboard users get the native button click (pointer taps are handled above)
+			handle.addEventListener('click', function (e) {
+				if (e.detail === 0) setOpen(!sheet.classList.contains('open'));
+			});
+
+			// tapping the sky while open puts the sheet away
+			document.addEventListener('pointerdown', function (e) {
+				if (sheet.classList.contains('open') && !e.target.closest('#sheet, #visitor-toast, #data-overlay, #info')) setOpen(false);
+			});
+			document.addEventListener('keydown', function (e) {
+				if (e.key === 'Escape') setOpen(false);
+			});
+			document.getElementById('sheet-birds').addEventListener('click', function (e) {
+				e.preventDefault();
+				setOpen(false);
+			});
+
+			// swipe up from the bottom edge also opens it
+			var edge = null;
+			document.addEventListener('touchstart', function (e) {
+				var t = e.touches[0];
+				edge = (t.clientY > window.innerHeight - 110 && !sheet.classList.contains('open')) ? t.clientY : null;
+			}, { passive: true });
+			document.addEventListener('touchmove', function (e) {
+				if (edge !== null && edge - e.touches[0].clientY > 40) { edge = null; setOpen(true); }
+			}, { passive: true });
+
+			document.getElementById('sheet-body').inert = true;
+
+			function card(post) {
+				var a = document.createElement('a');
+				a.className = 'card';
+				a.href = '/blog/' + post.slug + '/';
+				var p = post.date.split('-');
+				var when = document.createElement('time');
+				when.dateTime = post.date;
+				when.textContent = MONTHS[+p[1] - 1] + ' ' + p[0];
+				var b = document.createElement('b');
+				b.textContent = post.title;
+				a.appendChild(when);
+				a.appendChild(b);
+				if (post.subtitle) {
+					var sub = document.createElement('span');
+					sub.className = 'sub';
+					sub.textContent = post.subtitle;
+					a.appendChild(sub);
+				}
+				var go = document.createElement('span');
+				go.className = 'go';
+				go.textContent = 'Read →';
+				a.appendChild(go);
+				return a;
+			}
+
+			function syncDots() {
+				var cards = track.children;
+				if (!cards.length) return;
+				var w = cards[0].offsetWidth + 12;
+				var i = Math.round(track.scrollLeft / w);
+				if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) i = cards.length - 1;
+				Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); });
+			}
+			track.addEventListener('scroll', function () { requestAnimationFrame(syncDots); }, { passive: true });
+
+			fetch('/blog/posts.json')
+				.then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+				.then(function (data) {
+					var posts = (data.posts || []).filter(function (p) { return p.slug; })
+						.sort(function (a, b) { return b.date.localeCompare(a.date); })
+						.slice(0, 6);
+					if (!posts.length) throw 0;
+					document.getElementById('sheet-latest').textContent = posts[0].title;
+					posts.forEach(function (p) { track.appendChild(card(p)); });
+					var more = document.createElement('a');
+					more.className = 'card more';
+					more.href = '/blog/';
+					more.innerHTML = '<b>All writing →</b>';
+					track.appendChild(more);
+					for (var k = 0; k < track.children.length; k++) dots.appendChild(document.createElement('i'));
+					syncDots();
+				})
+				.catch(function () {
+					var more = document.createElement('a');
+					more.className = 'card more';
+					more.href = '/blog/';
+					more.innerHTML = '<b>All writing →</b>';
+					track.appendChild(more);
+				});
+		})();
+		</script>
+
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a1748b88bc5844cab9d66027605aeb7c"}'></script>
 </body>
 </html>

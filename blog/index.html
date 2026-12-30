@@ -109,6 +109,8 @@ h1 {
 	text-underline-offset: 3px;
 }
 
+[hidden] { display: none !important }
+
 .post time {
 	grid-area: 1 / 2;
 	font: 400 12.5px var(--mono);
@@ -141,6 +143,115 @@ h1 {
 	text-underline-offset: 2px;
 }
 
+
+/* --- finder: search + year chips, sticky on scroll --- */
+
+.finder {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	margin: 2.4rem -1.75rem 0;
+	padding: .75rem 1.75rem .65rem;
+	background: rgba(247, 245, 240, .94);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	border-bottom: 1px solid transparent;
+	transition: border-color .2s;
+}
+.finder.stuck { border-bottom-color: var(--rule) }
+
+.search {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	padding: 0 .9rem;
+	height: 46px;
+	border: 1px solid var(--rule);
+	border-radius: 12px;
+	background: #fff;
+}
+.search:focus-within { border-color: var(--accent) }
+.search svg { flex: none; color: var(--muted) }
+.search input {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	outline: 0;
+	background: none;
+	color: var(--ink);
+	/* 16px or larger keeps iOS from zooming into the field */
+	font: 400 16px var(--serif);
+}
+.search input::-webkit-search-cancel-button { display: none }
+.search kbd {
+	font: 400 11px var(--mono);
+	color: var(--muted);
+	border: 1px solid var(--rule);
+	border-radius: 4px;
+	padding: 1px 5px;
+}
+.clear {
+	display: none;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	font-size: 20px;
+	line-height: 1;
+	padding: 8px;
+	margin-right: -8px;
+	cursor: pointer;
+}
+.search.has-text .clear { display: block }
+.search.has-text kbd { display: none }
+
+.chips {
+	display: flex;
+	gap: .5rem;
+	margin: .65rem -1.75rem 0;
+	padding: 0 1.75rem 2px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+.chips::-webkit-scrollbar { display: none }
+.chip {
+	flex: none;
+	min-height: 36px;
+	padding: 0 .95rem;
+	border: 1px solid var(--rule);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--ink);
+	font: 400 13px var(--mono);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+	transition: background .15s, color .15s, border-color .15s, transform .1s;
+}
+.chip:active { transform: scale(.95) }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+
+.count {
+	margin: .55rem 0 0;
+	min-height: 1.2em;
+	font: 400 12px var(--mono);
+	color: var(--muted);
+}
+
+#archive .year:first-child { margin-top: 2rem }
+
+/* the whole row is the tap target, not just the title text */
+.post { position: relative; border-radius: 10px; transition: background .15s }
+.post h3 a::after { content: ""; position: absolute; inset: -.6rem -.75rem }
+.post:active { background: rgba(26, 25, 23, .05) }
+.post mark { background: rgba(15, 82, 186, .14); color: inherit; border-radius: 2px }
+.post.hit { animation: hit 1.2s ease }
+@keyframes hit { 0%, 40% { background: rgba(15, 82, 186, .12) } 100% { background: transparent } }
+
+.empty { margin: 2rem 0 0; font-style: italic; color: var(--muted) }
+
+@media (hover: none) { .search kbd { display: none } }
+@media (prefers-reduced-motion: reduce) { .post.hit { animation: none } }
+
 /* --- footer --- */
 
 footer {
@@ -155,6 +266,8 @@ footer p { margin: 0 }
 
 @media (max-width: 560px) {
 	.column { padding: 3.5rem 1.4rem 3rem }
+	.finder { margin-left: -1.4rem; margin-right: -1.4rem; padding-left: 1.4rem; padding-right: 1.4rem }
+	.chips { margin-left: -1.4rem; margin-right: -1.4rem; padding-left: 1.4rem; padding-right: 1.4rem }
 	.post { grid-template-columns: 1fr; margin-bottom: 2.1rem }
 	.post time { grid-area: auto; margin-top: .3rem }
 }
@@ -167,10 +280,21 @@ footer p { margin: 0 }
 <header>
 	<a class="home" href="/">James Baker</a>
 	<h1>Writing</h1>
-	<p class="intro">Essays on legal technology and AI. <a href="https://jamesfbaker.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a> for new ones by email</p>
+	<p class="intro">Essays on legal technology and AI. <a href="https://jamesfbaker.substack.com/subscribe" target="_blank" rel="noopener">Subscribe by email</a> or find me on <a href="https://www.linkedin.com/in/jamesfrancisbaker/" target="_blank" rel="me noopener">LinkedIn</a>.</p>
 </header>
 
 <main>
+	<div class="finder" id="finder" hidden>
+		<label class="search" id="search">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+			<input type="search" id="q" placeholder="Search posts" autocomplete="off" aria-label="Search posts">
+			<kbd>/</kbd>
+			<button class="clear" id="clear" type="button" aria-label="Clear search">×</button>
+		</label>
+		<div class="chips" id="chips" role="toolbar" aria-label="Filter by year"></div>
+		<p class="count" id="count" aria-live="polite"></p>
+	</div>
+
 	<div id="archive">
 		<noscript>
 			<h2 class="year">Posts</h2>
@@ -278,6 +402,141 @@ footer p { margin: 0 }
 
 		archive.textContent = '';
 		archive.appendChild(out);
+		finder(posts);
+	}
+
+	// --- search + year chips. Everything is client-side over posts.json. ---
+
+	function norm(t) {
+		return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	}
+
+	// put <mark> around matches without ever touching innerHTML
+	function paint(el, text, q) {
+		el.textContent = '';
+		if (!q) { el.textContent = text; return; }
+		var low = norm(text), at = 0, i;
+		while ((i = low.indexOf(q, at)) !== -1) {
+			el.appendChild(document.createTextNode(text.slice(at, i)));
+			var m = document.createElement('mark');
+			m.textContent = text.slice(i, i + q.length);
+			el.appendChild(m);
+			at = i + q.length;
+		}
+		el.appendChild(document.createTextNode(text.slice(at)));
+	}
+
+	function finder(posts) {
+		var box = document.getElementById('finder');
+		var input = document.getElementById('q');
+		var search = document.getElementById('search');
+		var clear = document.getElementById('clear');
+		var chips = document.getElementById('chips');
+		var count = document.getElementById('count');
+		var year = 'all';
+
+		var rows = Array.prototype.map.call(archive.querySelectorAll('.post'), function (li) {
+			var a = li.querySelector('h3 a'), p = li.querySelector('p');
+			return {
+				li: li, a: a, p: p,
+				title: a.textContent, sub: p ? p.textContent : '',
+				year: li.querySelector('time').dateTime.slice(0, 4),
+				hay: norm(a.textContent + ' ' + (p ? p.textContent : ''))
+			};
+		});
+
+		var years = [];
+		rows.forEach(function (r) { if (years.indexOf(r.year) < 0) years.push(r.year); });
+
+		function chip(label, value) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'chip';
+			b.textContent = label;
+			b.setAttribute('aria-pressed', value === year ? 'true' : 'false');
+			b.addEventListener('click', function () {
+				if (value === 'random') return surprise();
+				year = value;
+				Array.prototype.forEach.call(chips.children, function (c) {
+					c.setAttribute('aria-pressed', c === b ? 'true' : 'false');
+				});
+				apply();
+			});
+			chips.appendChild(b);
+		}
+		chip('All', 'all');
+		years.forEach(function (y) { chip(y, y); });
+		chip('Surprise me ↯', 'random');
+
+		var empty = document.createElement('p');
+		empty.className = 'empty';
+		empty.hidden = true;
+		archive.appendChild(empty);
+
+		function apply() {
+			var q = norm(input.value.trim());
+			search.classList.toggle('has-text', !!input.value);
+			var shown = 0;
+			rows.forEach(function (r) {
+				var ok = (year === 'all' || r.year === year) && (!q || r.hay.indexOf(q) !== -1);
+				r.li.hidden = !ok;
+				if (ok) {
+					shown++;
+					paint(r.a, r.title, q);
+					if (r.p) paint(r.p, r.sub, q);
+				}
+			});
+			// hide year headings whose list went empty
+			Array.prototype.forEach.call(archive.querySelectorAll('ol.posts'), function (ol) {
+				var any = ol.querySelector('.post:not([hidden])');
+				ol.hidden = !any;
+				if (ol.previousElementSibling) ol.previousElementSibling.hidden = !any;
+			});
+			var filtered = q || year !== 'all';
+			count.textContent = filtered ? shown + ' of ' + rows.length + ' posts' : rows.length + ' posts';
+			empty.hidden = shown > 0;
+			if (!shown) empty.textContent = 'Nothing matches “' + input.value.trim() + '”.';
+		}
+
+		function surprise() {
+			var pool = rows.filter(function (r) { return !r.li.hidden; });
+			if (!pool.length) pool = rows;
+			var r = pool[Math.floor(Math.random() * pool.length)];
+			r.li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			r.li.classList.remove('hit');
+			void r.li.offsetWidth;
+			r.li.classList.add('hit');
+		}
+
+		input.addEventListener('input', apply);
+		input.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape') { input.value = ''; apply(); input.blur(); }
+			if (e.key === 'Enter') {
+				var first = rows.filter(function (r) { return !r.li.hidden; })[0];
+				if (first) first.a.click();
+			}
+		});
+		clear.addEventListener('click', function (e) {
+			e.preventDefault();
+			input.value = '';
+			apply();
+			input.focus();
+		});
+		document.addEventListener('keydown', function (e) {
+			if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); input.focus(); }
+		});
+
+		// hairline under the bar once it is stuck to the top
+		if ('IntersectionObserver' in window) {
+			var sentinel = document.createElement('div');
+			box.parentNode.insertBefore(sentinel, box);
+			new IntersectionObserver(function (en) {
+				box.classList.toggle('stuck', !en[0].isIntersecting);
+			}).observe(sentinel);
+		}
+
+		box.hidden = false;
+		apply();
 	}
 
 	function offline() {
